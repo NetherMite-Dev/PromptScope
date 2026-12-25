@@ -3,198 +3,683 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PromptScope - Token Heatmap, LLM Cost Estimator & SKILL.md Linter</title>
+  <title>PromptScope — Token Heatmap, Cost Estimator &amp; SKILL.md Linter</title>
   <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121721;
+      --surface-raised: #171d29;
+      --surface-inset: #090c11;
+      --border: rgba(226, 232, 240, 0.11);
+      --border-strong: rgba(226, 232, 240, 0.2);
+      --text: #e6ebf2;
+      --muted: #8b96a8;
+      --accent: #10b981;
+      --accent-hover: #34d399;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-text: #6ee7b7;
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-text: #fcd34d;
+      --info: #38bdf8;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: radial-gradient(circle at 15% 10%, #111b33 0%, #070b14 55%, #05070e 100%); color: #e2e8f0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; min-height: 100vh; }
-    header { position: sticky; top: 0; z-index: 20; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(148,163,184,0.16); }
-    .wrap { max-width: 1220px; margin: 0 auto; padding: 14px 18px; }
-    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #22d3ee, #10b981, #a855f7); color: #020617; font-weight: 900; display: flex; align-items: center; justify-content: center; font-size: 14px; }
-    h1 { font-size: 18px; font-weight: 800; color: #fff; }
-    .sub { font-size: 12px; color: #94a3b8; }
-    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, a.btn { cursor: pointer; border: 1px solid rgba(148,163,184,0.22); background: rgba(30,41,59,0.85); color: #e2e8f0; padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; text-decoration: none; transition: .15s; }
-    button:hover, a.btn:hover { background: rgba(51,65,85,0.95); border-color: #38bdf8; }
-    button.primary { background: #10b981; color: #020617; border-color: #10b981; }
-    button.primary:hover { background: #34d399; }
-    main { max-width: 1220px; margin: 0 auto; padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 18px; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-    .glass { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(14px); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 16px; padding: 16px; }
-    .kpi-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
-    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
-    .cyan { color: #67e8f9; } .violet { color: #d8b4fe; } .emerald { color: #6ee7b7; } .amber { color: #fcd34d; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
-    textarea { width: 100%; min-height: 290px; margin-top: 10px; border-radius: 12px; background: rgba(2,6,23,0.9); border: 1px solid rgba(148,163,184,0.2); color: #f1f5f9; padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.55; resize: vertical; outline: none; }
-    textarea:focus { border-color: #22d3ee; }
-    .panel { height: 290px; overflow-y: auto; margin-top: 10px; border-radius: 12px; background: rgba(2,6,23,0.85); border: 1px solid rgba(148,163,184,0.16); padding: 12px; line-height: 1.65; }
-    .tok { display: inline-block; padding: 1px 5px; margin: 1.5px; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-    .t0 { background: rgba(56,189,248,0.20); color: #bae6fd; border: 1px solid rgba(56,189,248,0.32); }
-    .t1 { background: rgba(16,185,129,0.20); color: #a7f3d0; border: 1px solid rgba(16,185,129,0.32); }
-    .t2 { background: rgba(168,85,247,0.22); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.34); }
-    .t3 { background: rgba(245,158,11,0.20); color: #fde68a; border: 1px solid rgba(245,158,11,0.32); }
-    .t4 { background: rgba(244,63,94,0.20); color: #fecdd3; border: 1px solid rgba(244,63,94,0.32); }
-    .banner { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(6,78,59,0.55); border: 1px solid rgba(16,185,129,0.35); color: #a7f3d0; font-size: 12px; align-items: center; justify-content: space-between; gap: 10px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--accent-text);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      color: #f8fafc;
+    }
+
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button,
+    a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-raised);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover,
+    a.btn:hover {
+      background: #1f2736;
+      border-color: rgba(226, 232, 240, 0.34);
+    }
+
+    button:focus-visible,
+    a.btn:focus-visible,
+    textarea:focus-visible,
+    input[type="number"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #062118;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+      color: #f8fafc;
+    }
+
+    .accent { color: var(--accent-text); }
+    .warn { color: var(--warn-text); }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      margin-top: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .panel {
+      height: 300px;
+      overflow-y: auto;
+      margin-top: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      padding: 12px;
+      line-height: 1.7;
+    }
+
+    .tok {
+      display: inline-block;
+      padding: 1px 5px;
+      margin: 1.5px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 12px;
+      border: 1px solid transparent;
+    }
+
+    .t0 { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: rgba(56, 189, 248, 0.28); }
+    .t1 { background: rgba(16, 185, 129, 0.16); color: #a7f3d0; border-color: rgba(16, 185, 129, 0.28); }
+    .t2 { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.28); }
+    .t3 { background: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: rgba(245, 158, 11, 0.28); }
+    .t4 { background: rgba(244, 63, 94, 0.16); color: #fecdd3; border-color: rgba(244, 63, 94, 0.28); }
+
+    .banner {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--accent-text);
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
     .banner.show { display: flex; }
-    .tab-active { background: rgba(34,211,238,0.2); border-color: #22d3ee; color: #67e8f9; }
-    .lint-item { padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 12px; border: 1px solid; }
-    .lint-ok { background: rgba(6,78,59,0.35); border-color: rgba(16,185,129,0.35); color: #a7f3d0; }
-    .lint-warn { background: rgba(120,53,15,0.35); border-color: rgba(245,158,11,0.35); color: #fde68a; }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: var(--accent-text);
+    }
+
+    .lint-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      border: 1px solid;
+    }
+
+    .lint-ok {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.28);
+      color: var(--accent-text);
+    }
+
+    .lint-warn {
+      background: var(--warn-soft);
+      border-color: rgba(245, 158, 11, 0.3);
+      color: var(--warn-text);
+    }
+
+    .lint-tip {
+      margin-top: 4px;
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
     .hidden { display: none; }
-    .controls { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #cbd5e1; }
-    input[type=number] { width: 92px; padding: 5px 8px; border-radius: 8px; background: #020617; border: 1px solid #334155; color: #fff; font-family: monospace; margin-left: 6px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    th { text-align: left; color: #94a3b8; padding: 8px 10px; border-bottom: 1px solid rgba(148,163,184,0.18); font-family: Inter, sans-serif; }
-    td { padding: 10px; border-bottom: 1px solid rgba(148,163,184,0.1); }
-    .bar { width: 110px; height: 7px; background: #1e293b; border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
-    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #10b981); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+
+    input[type="number"] {
+      width: 96px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      color: #f8fafc;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      margin-left: 6px;
+    }
+
+    .table-scroll { overflow-x: auto; margin-top: 12px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 500;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      font-family: var(--sans);
+      font-size: 12px;
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .model-name {
+      font-family: var(--sans);
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .bar {
+      width: 104px;
+      height: 6px;
+      background: #1e2633;
+      border-radius: 99px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+    }
+
+    @media (max-width: 960px) {
+      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .wrap, main { padding-left: 14px; padding-right: 14px; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-val { font-size: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="wrap row">
       <div class="brand">
-        <div class="logo">PS</div>
+        <div class="logo" aria-hidden="true">PS</div>
         <div>
           <h1>PromptScope</h1>
-          <div class="sub">100% Offline Token Heatmap · Multi-Model Cost Estimator · Compressor · SKILL.md Linter</div>
+          <div class="sub">Offline token heatmap, model cost estimator, prompt compressor, and SKILL.md linter</div>
         </div>
       </div>
       <div class="btns">
-        <button id="btnSampleAgent">Sample: SKILL.md</button>
-        <button id="btnSampleJson">Sample: Tool JSON</button>
-        <button id="btnCompress" class="primary">Compress Prompt</button>
-        <a class="btn" href="https://github.com/NetherMite-Dev/PromptScope" target="_blank" rel="noopener">GitHub ★</a>
+        <button type="button" id="btnSampleAgent">Sample: SKILL.md</button>
+        <button type="button" id="btnSampleJson">Sample: Tool JSON</button>
+        <button type="button" id="btnCompress" class="primary">Compress</button>
+        <a class="btn" href="https://github.com/NetherMite-Dev/PromptScope" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </div>
   </header>
+
   <main>
-    <section class="kpis">
-      <div class="glass"><div class="kpi-label">Est. Tokens</div><div id="kpiTokens" class="kpi-val cyan">0</div></div>
-      <div class="glass"><div class="kpi-label">Characters</div><div id="kpiChars" class="kpi-val">0</div></div>
-      <div class="glass"><div class="kpi-label">UTF-8 Bytes</div><div id="kpiBytes" class="kpi-val violet">0</div></div>
-      <div class="glass"><div class="kpi-label">SKILL.md Score</div><div id="kpiLint" class="kpi-val emerald">--</div></div>
-      <div class="glass"><div class="kpi-label">Compression Saved</div><div id="kpiSaved" class="kpi-val amber">0%</div></div>
+    <section class="kpis" aria-label="Prompt metrics">
+      <div class="card"><div class="kpi-label">Est. tokens</div><div id="kpiTokens" class="kpi-val accent">0</div></div>
+      <div class="card"><div class="kpi-label">Characters</div><div id="kpiChars" class="kpi-val">0</div></div>
+      <div class="card"><div class="kpi-label">UTF-8 bytes</div><div id="kpiBytes" class="kpi-val">0</div></div>
+      <div class="card"><div class="kpi-label">SKILL.md score</div><div id="kpiLint" class="kpi-val accent">--</div></div>
+      <div class="card"><div class="kpi-label">Compression saved</div><div id="kpiSaved" class="kpi-val warn">0%</div></div>
     </section>
+
     <section class="grid2">
-      <div class="glass">
+      <div class="card">
         <div class="row">
-          <strong>Prompt / System Instruction / SKILL.md Input</strong>
-          <div class="btns"><button id="btnCopy">Copy</button><button id="btnClear">Clear</button></div>
+          <label for="promptInput" class="section-title">Prompt, JSON schema, or SKILL.md</label>
+          <div class="btns">
+            <button type="button" id="btnCopy">Copy</button>
+            <button type="button" id="btnClear">Clear</button>
+          </div>
         </div>
         <textarea id="promptInput" placeholder="Paste any prompt, JSON tool schema, or SKILL.md here..."></textarea>
-        <div id="compressBanner" class="banner"><span id="compressMsg"></span><button id="btnUndo">Undo</button></div>
+        <div id="compressBanner" class="banner" role="status" aria-live="polite">
+          <span id="compressMsg"></span>
+          <button type="button" id="btnUndo">Undo</button>
+        </div>
       </div>
-      <div class="glass">
+
+      <div class="card">
         <div class="row">
-          <div class="btns">
-            <button id="tabHeatmap" class="tab-active">Token Heatmap</button>
-            <button id="tabLinter">SKILL.md Linter</button>
+          <div class="btns" role="tablist" aria-label="Inspector view">
+            <button type="button" id="tabHeatmap" class="tab-btn" role="tab" aria-selected="true" aria-controls="heatmapBox">Token heatmap</button>
+            <button type="button" id="tabLinter" class="tab-btn" role="tab" aria-selected="false" aria-controls="linterBox">SKILL.md linter</button>
           </div>
           <span id="tokRatio" class="sub">0 chars/tok</span>
         </div>
-        <div id="heatmapBox" class="panel"></div>
-        <div id="linterBox" class="panel hidden"></div>
+        <div id="heatmapBox" class="panel" role="tabpanel" aria-labelledby="tabHeatmap"></div>
+        <div id="linterBox" class="panel hidden" role="tabpanel" aria-labelledby="tabLinter"></div>
       </div>
     </section>
-    <section class="glass">
+
+    <section class="card">
       <div class="row">
-        <div><strong>Multi-Model Cost & Context Window Estimator</strong><div class="sub">Illustrative USD / 1M token list rates - adjust daily calls & output size.</div></div>
+        <div>
+          <h2 class="section-title">Multi-model cost &amp; context estimate</h2>
+          <div class="sub">Illustrative USD per 1M token list rates. Adjust daily volume and output size below.</div>
+        </div>
         <div class="controls">
-          <label>Daily Calls<input id="dailyCalls" type="number" min="1" max="1000000" value="1000" /></label>
-          <label>Output Tokens<input id="outTokens" type="number" min="0" max="64000" value="400" /></label>
+          <label>Daily calls<input id="dailyCalls" type="number" min="1" max="1000000" value="1000" /></label>
+          <label>Output tokens<input id="outTokens" type="number" min="0" max="64000" value="400" /></label>
         </div>
       </div>
-      <div style="overflow-x:auto">
+      <div class="table-scroll">
         <table>
-          <thead><tr><th>Model Tier</th><th>Context</th><th>Window Usage</th><th>In / Out ($/1M)</th><th>Cost / 1K Runs</th><th style="text-align:right">Est. Monthly (30d)</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Model tier</th>
+              <th>Context</th>
+              <th>Window usage</th>
+              <th>In / Out ($/1M)</th>
+              <th>Cost / 1K runs</th>
+              <th style="text-align:right">Est. monthly (30d)</th>
+            </tr>
+          </thead>
           <tbody id="costTable"></tbody>
         </table>
       </div>
     </section>
   </main>
+
   <script>
-    const MODELS = [
-      { name: 'Gemini Flash Tier', ctx: 1000000, inRate: 0.15, outRate: 0.60 },
-      { name: 'Gemini Pro Tier', ctx: 2000000, inRate: 1.25, outRate: 10.00 },
-      { name: 'Claude Sonnet Tier', ctx: 200000, inRate: 3.00, outRate: 15.00 },
-      { name: 'Claude Opus Tier', ctx: 200000, inRate: 15.00, outRate: 75.00 },
-      { name: 'GPT Flagship Tier', ctx: 128000, inRate: 2.50, outRate: 10.00 },
-      { name: 'GPT Mini Tier', ctx: 128000, inRate: 0.15, outRate: 0.60 },
-      { name: 'DeepSeek V4 Tier', ctx: 128000, inRate: 0.27, outRate: 1.10 },
-      { name: 'Mistral Flash Tier', ctx: 128000, inRate: 0.10, outRate: 0.30 }
-    ];
-    const SAMPLE_SKILL = `---\nname: api-latency-auditor\ndescription: Audits REST and GraphQL endpoints for P95 latency spikes, oversized JSON payloads, and missing cache headers. Use whenever the user asks to profile API speed or debug slow endpoints.\n---\n# API Latency Auditor\n\nIn order to make sure that your API is as fast as possible, it is very important to note that you should always inspect response sizes and cache headers.\n\n## Steps\n\n1. Measure TTFB and total download time across 5 warm requests.\n2. Flag payloads larger than 100 KB without gzip or brotli compression.\n3. Recommend exact Cache-Control and ETag headers.\n`;
-    const SAMPLE_JSON = `{\n  "name": "search_repositories",\n  "description": "In order to search GitHub repositories, it is important to note that you should provide a clean query string.",\n  "parameters": {\n    "type": "object",\n    "properties": {\n      "query": { "type": "string", "description": "Search keywords" },\n      "sort": { "type": "string", "enum": ["stars", "forks", "updated"] },\n      "per_page": { "type": "integer", "default": 10 }\n    },\n    "required": ["query"]\n  }\n}`;
-    const elIn = document.getElementById('promptInput'), elHeat = document.getElementById('heatmapBox'), elLint = document.getElementById('linterBox'), elCost = document.getElementById('costTable'), elCalls = document.getElementById('dailyCalls'), elOut = document.getElementById('outTokens');
-    let previousText = null, lastSavedPct = 0;
-    function tokenize(text) {
-      if (!text) return [];
-      const raw = text.match(/(\s+|[A-Za-z]+(?:'[a-z]+)?|\d+|[^\s\w])/g) || [];
-      const out = [];
-      for (const p of raw) { if (p.length > 7 && /^[A-Za-z]+$/.test(p)) { for (let i = 0; i < p.length; i += 4) out.push(p.slice(i, i + 4)); } else out.push(p); }
-      return out;
-    }
-    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    function lintPrompt(text) {
-      const lines = text.split('\n');
-      const checks = [
-        { ok: text.startsWith('---\n') && text.indexOf('\n---', 4) !== -1, pts: 20, label: 'YAML Frontmatter (--- ... ---)', tip: 'Add YAML frontmatter with name and description.' },
-        { ok: /^name:\s*[a-z0-9-]+$/m.test(text), pts: 15, label: 'Kebab-case Skill Name', tip: 'Use lowercase letters, digits, and hyphens.' },
-        { ok: /^description:\s*.{20,}/m.test(text), pts: 20, label: 'Specific Trigger Description (20+ chars)', tip: 'Describe what the skill does and exact trigger contexts.' },
-        { ok: lines.length <= 500, pts: 15, label: `Compact Line Budget (${lines.length}/500 lines)`, tip: 'Keep SKILL.md under 500 lines.' },
-        { ok: !/\b(in order to|it is (very )?important to note that|please note that)\b/i.test(text), pts: 10, label: 'Zero Filler Phrases', tip: 'Click Compress Prompt to strip verbose filler.' },
-        { ok: !/[—–]/.test(text), pts: 10, label: 'Clean Punctuation (no em/en dashes)', tip: 'Replace em-dashes with standard hyphens or periods.' },
-        { ok: /^##\s+/m.test(text) || /^\d+\.\s+/m.test(text), pts: 10, label: 'Structured Headings / Numbered Steps', tip: 'Organize instructions into ## sections and numbered steps.' }
+    (function () {
+      const MODELS = [
+        { name: 'Gemini Flash Tier', ctx: 1000000, inRate: 0.15, outRate: 0.60 },
+        { name: 'Gemini Pro Tier', ctx: 2000000, inRate: 1.25, outRate: 10.00 },
+        { name: 'Claude Sonnet Tier', ctx: 200000, inRate: 3.00, outRate: 15.00 },
+        { name: 'Claude Opus Tier', ctx: 200000, inRate: 15.00, outRate: 75.00 },
+        { name: 'GPT Flagship Tier', ctx: 128000, inRate: 2.50, outRate: 10.00 },
+        { name: 'GPT Mini Tier', ctx: 128000, inRate: 0.15, outRate: 0.60 },
+        { name: 'DeepSeek V4 Tier', ctx: 128000, inRate: 0.27, outRate: 1.10 },
+        { name: 'Mistral Flash Tier', ctx: 128000, inRate: 0.10, outRate: 0.30 }
       ];
-      return { score: checks.reduce((a, c) => a + (c.ok ? c.pts : 0), 0), checks };
-    }
-    function render() {
-      const text = elIn.value, toks = tokenize(text), nTok = toks.length, nChars = text.length, nBytes = new TextEncoder().encode(text).length;
-      document.getElementById('kpiTokens').textContent = nTok.toLocaleString();
-      document.getElementById('kpiChars').textContent = nChars.toLocaleString();
-      document.getElementById('kpiBytes').textContent = nBytes.toLocaleString();
-      document.getElementById('kpiSaved').textContent = `${lastSavedPct}%`;
-      document.getElementById('tokRatio').textContent = nTok ? `~${(nChars / nTok).toFixed(2)} chars/tok` : '0 chars/tok';
-      if (!nTok) { elHeat.innerHTML = '<div class="sub">Paste text on the left to inspect token boundaries...</div>'; }
-      else {
-        const cap = Math.min(nTok, 1600); let html = '';
-        for (let i = 0; i < cap; i++) { const tk = toks[i]; if (tk === '\n') { html += '<br/>'; continue; } if (/^\s+$/.test(tk)) { html += ' '; continue; } html += `<span class="tok t${i % 5}">${esc(tk)}</span>`; }
-        elHeat.innerHTML = html;
+
+      const SAMPLE_SKILL = `---\nname: api-latency-auditor\ndescription: Audits REST and GraphQL endpoints for P95 latency spikes, oversized JSON payloads, and missing cache headers. Use whenever the user asks to profile API speed or debug slow endpoints.\n---\n# API Latency Auditor\n\nIn order to make sure that your API is as fast as possible, it is very important to note that you should always inspect response sizes and cache headers.\n\n## Steps\n\n1. Measure TTFB and total download time across 5 warm requests.\n2. Flag payloads larger than 100 KB without gzip or brotli compression.\n3. Recommend exact Cache-Control and ETag headers.\n`;
+      const SAMPLE_JSON = `{\n  "name": "search_repositories",\n  "description": "In order to search GitHub repositories, it is important to note that you should provide a clean query string.",\n  "parameters": {\n    "type": "object",\n    "properties": {\n      "query": { "type": "string", "description": "Search keywords" },\n      "sort": { "type": "string", "enum": ["stars", "forks", "updated"] },\n      "per_page": { "type": "integer", "default": 10 }\n    },\n    "required": ["query"]\n  }\n}`;
+
+      const elIn = document.getElementById('promptInput');
+      const elHeat = document.getElementById('heatmapBox');
+      const elLint = document.getElementById('linterBox');
+      const elCost = document.getElementById('costTable');
+      const elCalls = document.getElementById('dailyCalls');
+      const elOut = document.getElementById('outTokens');
+      const btnCopy = document.getElementById('btnCopy');
+      const tabHeatmap = document.getElementById('tabHeatmap');
+      const tabLinter = document.getElementById('tabLinter');
+      const banner = document.getElementById('compressBanner');
+      const compressMsg = document.getElementById('compressMsg');
+
+      let previousText = null;
+      let lastSavedPct = 0;
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
-      const lint = lintPrompt(text);
-      document.getElementById('kpiLint').textContent = text.trim() ? `${lint.score}/100` : '--';
-      elLint.innerHTML = lint.checks.map(c => `<div class="lint-item ${c.ok ? 'lint-ok' : 'lint-warn'}"><div class="row"><strong>${c.ok ? '✓' : '⚠'} ${c.label}</strong><span>+${c.ok ? c.pts : 0}/${c.pts}</span></div>${c.ok ? '' : `<div style="margin-top:4px;color:#cbd5e1">${c.tip}</div>`}</div>`).join('');
-      const calls = Math.max(1, parseInt(elCalls.value || '1000', 10)), outTok = Math.max(0, parseInt(elOut.value || '400', 10));
-      elCost.innerHTML = MODELS.map(m => {
-        const pct = Math.min(100, (nTok / m.ctx) * 100), per1k = ((nTok / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * 1000, monthly = (per1k / 1000) * calls * 30;
-        return `<tr><td style="font-family:Inter,sans-serif;font-weight:600;color:#fff">${m.name}</td><td>${(m.ctx / 1000).toLocaleString()}K</td><td><span class="bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span><span class="sub">${pct.toFixed(3)}%</span></td><td>$${m.inRate.toFixed(2)} / $${m.outRate.toFixed(2)}</td><td class="emerald">$${per1k.toFixed(4)}</td><td class="amber" style="text-align:right;font-weight:700">$${monthly.toFixed(2)}</td></tr>`;
-      }).join('');
-    }
-    function compressPrompt() {
-      const orig = elIn.value; if (!orig.trim()) return;
-      previousText = orig; const beforeTok = tokenize(orig).length; let out = orig;
-      try { out = JSON.stringify(JSON.parse(orig)); } catch (_) {
-        out = out.replace(/\bIn order to\b/gi, 'To').replace(/\bit is (very )?important to note that\b/gi, '').replace(/\bplease note that\b/gi, '').replace(/[—–]/g, '-').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+
+      function tokenize(text) {
+        if (!text) return [];
+        const raw = text.match(/(\s+|[A-Za-z]+(?:'[a-z]+)?|\d+|[^\s\w])/g) || [];
+        const out = [];
+        for (const p of raw) {
+          if (p.length > 7 && /^[A-Za-z]+$/.test(p)) {
+            for (let i = 0; i < p.length; i += 4) out.push(p.slice(i, i + 4));
+          } else {
+            out.push(p);
+          }
+        }
+        return out;
       }
-      elIn.value = out; const afterTok = tokenize(out).length, saved = Math.max(0, beforeTok - afterTok);
-      lastSavedPct = beforeTok ? Math.round((saved / beforeTok) * 100) : 0;
-      document.getElementById('compressMsg').textContent = `Compressed: ${beforeTok} -> ${afterTok} tokens (saved ${saved} tokens / ${lastSavedPct}%).`;
-      document.getElementById('compressBanner').classList.add('show'); render();
-    }
-    document.getElementById('btnCompress').addEventListener('click', compressPrompt);
-    document.getElementById('btnUndo').addEventListener('click', () => { if (previousText !== null) { elIn.value = previousText; previousText = null; lastSavedPct = 0; document.getElementById('compressBanner').classList.remove('show'); render(); } });
-    document.getElementById('btnCopy').addEventListener('click', () => navigator.clipboard?.writeText(elIn.value));
-    document.getElementById('btnClear').addEventListener('click', () => { elIn.value = ''; lastSavedPct = 0; document.getElementById('compressBanner').classList.remove('show'); render(); });
-    document.getElementById('btnSampleAgent').addEventListener('click', () => { elIn.value = SAMPLE_SKILL; lastSavedPct = 0; render(); });
-    document.getElementById('btnSampleJson').addEventListener('click', () => { elIn.value = SAMPLE_JSON; lastSavedPct = 0; render(); });
-    const tabH = document.getElementById('tabHeatmap'), tabL = document.getElementById('tabLinter');
-    tabH.addEventListener('click', () => { elHeat.classList.remove('hidden'); elLint.classList.add('hidden'); tabH.classList.add('tab-active'); tabL.classList.remove('tab-active'); });
-    tabL.addEventListener('click', () => { elLint.classList.remove('hidden'); elHeat.classList.add('hidden'); tabL.classList.add('tab-active'); tabH.classList.remove('tab-active'); });
-    elIn.addEventListener('input', render); elCalls.addEventListener('input', render); elOut.addEventListener('input', render);
-    window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); compressPrompt(); } if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); navigator.clipboard?.writeText(elIn.value); } });
-    elIn.value = SAMPLE_SKILL; render();
+
+      function lintPrompt(text) {
+        const lines = text.split('\n');
+        const checks = [
+          { ok: text.startsWith('---\n') && text.indexOf('\n---', 4) !== -1, pts: 20, label: 'YAML frontmatter (--- ... ---)', tip: 'Add YAML frontmatter with name and description.' },
+          { ok: /^name:\s*[a-z0-9-]+$/m.test(text), pts: 15, label: 'Kebab-case skill name', tip: 'Use lowercase letters, digits, and hyphens.' },
+          { ok: /^description:\s*.{20,}/m.test(text), pts: 20, label: 'Specific trigger description (20+ chars)', tip: 'Describe what the skill does and exact trigger contexts.' },
+          { ok: lines.length <= 500, pts: 15, label: `Compact line budget (${lines.length}/500 lines)`, tip: 'Keep SKILL.md under 500 lines.' },
+          { ok: !/\b(in order to|it is (very )?important to note that|please note that)\b/i.test(text), pts: 10, label: 'No filler phrases', tip: 'Use Compress to strip verbose filler.' },
+          { ok: !/[—–]/.test(text), pts: 10, label: 'Standard punctuation (no em/en dashes)', tip: 'Replace em-dashes with hyphens or periods.' },
+          { ok: /^##\s+/m.test(text) || /^\d+\.\s+/m.test(text), pts: 10, label: 'Structured headings or numbered steps', tip: 'Organize instructions into ## sections and numbered steps.' }
+        ];
+        return { score: checks.reduce((sum, c) => sum + (c.ok ? c.pts : 0), 0), checks };
+      }
+
+      function setTab(which) {
+        const showHeat = which === 'heatmap';
+        elHeat.classList.toggle('hidden', !showHeat);
+        elLint.classList.toggle('hidden', showHeat);
+        tabHeatmap.setAttribute('aria-selected', String(showHeat));
+        tabLinter.setAttribute('aria-selected', String(!showHeat));
+      }
+
+      function copyPrompt() {
+        if (!navigator.clipboard || !elIn.value) return;
+        navigator.clipboard.writeText(elIn.value).then(() => {
+          btnCopy.textContent = 'Copied';
+          setTimeout(() => { btnCopy.textContent = 'Copy'; }, 1200);
+        });
+      }
+
+      function render() {
+        const text = elIn.value;
+        const toks = tokenize(text);
+        const nTok = toks.length;
+        const nChars = text.length;
+        const nBytes = new TextEncoder().encode(text).length;
+
+        document.getElementById('kpiTokens').textContent = nTok.toLocaleString();
+        document.getElementById('kpiChars').textContent = nChars.toLocaleString();
+        document.getElementById('kpiBytes').textContent = nBytes.toLocaleString();
+        document.getElementById('kpiSaved').textContent = `${lastSavedPct}%`;
+        document.getElementById('tokRatio').textContent = nTok ? `~${(nChars / nTok).toFixed(2)} chars/tok` : '0 chars/tok';
+
+        if (!nTok) {
+          elHeat.innerHTML = '<div class="sub">Paste text on the left to inspect token boundaries.</div>';
+        } else {
+          const cap = Math.min(nTok, 1600);
+          let html = '';
+          for (let i = 0; i < cap; i++) {
+            const tk = toks[i];
+            if (tk === '\n') { html += '<br/>'; continue; }
+            if (/^\s+$/.test(tk)) { html += ' '; continue; }
+            html += `<span class="tok t${i % 5}">${esc(tk)}</span>`;
+          }
+          elHeat.innerHTML = html;
+        }
+
+        const lint = lintPrompt(text);
+        document.getElementById('kpiLint').textContent = text.trim() ? `${lint.score}/100` : '--';
+        elLint.innerHTML = lint.checks.map(c => `
+          <div class="lint-item ${c.ok ? 'lint-ok' : 'lint-warn'}">
+            <div class="row">
+              <strong>${c.ok ? 'PASS' : 'WARN'} &middot; ${esc(c.label)}</strong>
+              <span>+${c.ok ? c.pts : 0}/${c.pts}</span>
+            </div>
+            ${c.ok ? '' : `<div class="lint-tip">${esc(c.tip)}</div>`}
+          </div>
+        `).join('');
+
+        const calls = Math.max(1, parseInt(elCalls.value || '1000', 10));
+        const outTok = Math.max(0, parseInt(elOut.value || '400', 10));
+
+        elCost.innerHTML = MODELS.map(m => {
+          const pct = Math.min(100, (nTok / m.ctx) * 100);
+          const barW = nTok > 0 ? Math.max(1, pct).toFixed(1) : '0';
+          const per1k = ((nTok / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * 1000;
+          const monthly = (per1k / 1000) * calls * 30;
+          return `
+            <tr>
+              <td class="model-name">${esc(m.name)}</td>
+              <td>${(m.ctx / 1000).toLocaleString()}K</td>
+              <td><span class="bar"><i style="width:${barW}%"></i></span><span class="sub">${pct.toFixed(3)}%</span></td>
+              <td>$${m.inRate.toFixed(2)} / $${m.outRate.toFixed(2)}</td>
+              <td class="accent">$${per1k.toFixed(4)}</td>
+              <td class="warn" style="text-align:right;font-weight:700">$${monthly.toFixed(2)}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      function compressPrompt() {
+        const orig = elIn.value;
+        if (!orig.trim()) return;
+        previousText = orig;
+        const beforeTok = tokenize(orig).length;
+        let out = orig;
+        // Minify valid JSON directly; otherwise strip common prose filler.
+        try {
+          out = JSON.stringify(JSON.parse(orig));
+        } catch (_) {
+          out = out
+            .replace(/\bIn order to\b/gi, 'To')
+            .replace(/\bit is (very )?important to note that\b/gi, '')
+            .replace(/\bplease note that\b/gi, '')
+            .replace(/[—–]/g, '-')
+            .replace(/[ \t]{2,}/g, ' ')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+        }
+        elIn.value = out;
+        const afterTok = tokenize(out).length;
+        const saved = Math.max(0, beforeTok - afterTok);
+        lastSavedPct = beforeTok ? Math.round((saved / beforeTok) * 100) : 0;
+        compressMsg.textContent = `Compressed: ${beforeTok} to ${afterTok} tokens (saved ${saved}, ${lastSavedPct}%).`;
+        banner.classList.add('show');
+        render();
+      }
+
+      document.getElementById('btnCompress').addEventListener('click', compressPrompt);
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (previousText === null) return;
+        elIn.value = previousText;
+        previousText = null;
+        lastSavedPct = 0;
+        banner.classList.remove('show');
+        render();
+      });
+      btnCopy.addEventListener('click', copyPrompt);
+      document.getElementById('btnClear').addEventListener('click', () => {
+        elIn.value = '';
+        previousText = null;
+        lastSavedPct = 0;
+        banner.classList.remove('show');
+        render();
+      });
+      document.getElementById('btnSampleAgent').addEventListener('click', () => {
+        elIn.value = SAMPLE_SKILL;
+        lastSavedPct = 0;
+        banner.classList.remove('show');
+        render();
+      });
+      document.getElementById('btnSampleJson').addEventListener('click', () => {
+        elIn.value = SAMPLE_JSON;
+        lastSavedPct = 0;
+        banner.classList.remove('show');
+        render();
+      });
+      tabHeatmap.addEventListener('click', () => setTab('heatmap'));
+      tabLinter.addEventListener('click', () => setTab('linter'));
+      elIn.addEventListener('input', render);
+      elCalls.addEventListener('input', render);
+      elOut.addEventListener('input', render);
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          compressPrompt();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
+          e.preventDefault();
+          copyPrompt();
+        }
+      });
+
+      elIn.value = SAMPLE_SKILL;
+      render();
+    })();
   </script>
 </body>
 </html>
