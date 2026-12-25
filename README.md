@@ -5,13 +5,13 @@
 [![Zero Backend](https://img.shields.io/badge/Zero_Backend-100%25_Client--Side-38bdf8?style=for-the-badge)](https://github.com/NetherMite-Dev/PromptScope)
 [![License: MIT](https://img.shields.io/badge/License-MIT-a855f7?style=for-the-badge)](LICENSE)
 
-> **Zero-backend AI Prompt Token Heatmap, Multi-Model Cost Estimator, Smart Prompt Compressor & `SKILL.md` Linter — built for developers, agent builders, and vibe-coders.**
+> Offline prompt token heatmap, multi-model cost estimator, prompt compressor, and `SKILL.md` linter in one self-contained HTML file.
 
 ![PromptScope Hero Preview](screenshots/promptscope-hero.png)
 
-## Why PromptScope?
+## Why it exists
 
-Shipping AI agents, system prompts, and MCP/tool schemas quickly runs into invisible token bloat, surprise API bills, and context-window creep. **PromptScope** runs 100% locally in your browser with zero API keys or telemetry so you can inspect, compress, and lint any prompt in seconds.
+System prompts, tool schemas, and agent skills pick up extra tokens quickly. **PromptScope** runs locally in the browser with no backend, API keys, or external CDN calls, so you can inspect token boundaries, estimate model spend, strip filler, and check `SKILL.md` formatting before shipping.
 
 ```mermaid
 flowchart LR
@@ -24,21 +24,21 @@ flowchart LR
     G --> H[0-100 Quality Score & Fix Checklist]
 ```
 
-## Key Features
+## Features
 
 | Feature | What It Does |
 | --- | --- |
-| **Interactive Token Heatmap** | Highlights every token in color-coded chips with live token, word, character, and UTF-8 byte counts |
-| **Multi-Model Cost Estimator** | Compares estimated per-1K-run and monthly spend across frontier LLM tiers with configurable daily volume and output ratio |
-| **Context Window Gauge** | Visualizes exact prompt footprint against 128K, 200K, and 1M–2M token context windows |
-| **1-Click Smart Compressor** | Strips filler prose, collapses whitespace/markdown bloat, and minifies embedded JSON blocks with live `% saved` metrics |
-| **Agent `SKILL.md` Linter** | Audits YAML frontmatter (`name`, `description`), line budget, formatting hygiene, and structure with a live 0–100 score |
-| **Privacy-First** | 100% client-side HTML + Tailwind + Vanilla JS; nothing ever leaves your browser |
+| **Token heatmap** | Color-codes each token with live token, character, and UTF-8 byte counts |
+| **Multi-model cost table** | Compares per-1K-run and 30-day spend across 8 model tiers using configurable daily calls and output tokens |
+| **Context window usage** | Shows exact prompt footprint against 128K, 200K, and 1M-2M token limits |
+| **Prompt compressor** | Minifies valid JSON or removes common filler prose, with one-click undo and `% saved` reporting |
+| **`SKILL.md` linter** | Checks YAML frontmatter (`name`, `description`), line budget, filler phrases, punctuation, and structure out of 100 |
+| **Zero dependencies** | Single-file inline HTML, CSS, and Vanilla JS. No build step or network requests required |
 
-## Quick Start
+## Quick start
 
-1. **Try Live:** Open **[https://nethermite-dev.github.io/PromptScope/](https://nethermite-dev.github.io/PromptScope/)** *(enable GitHub Pages on `main` / root)*.
-2. **Run Locally:**
+1. **Live:** Open **[https://nethermite-dev.github.io/PromptScope/](https://nethermite-dev.github.io/PromptScope/)** *(enable GitHub Pages on `main` / root)*.
+2. **Local:**
    ```bash
    git clone https://github.com/NetherMite-Dev/PromptScope.git
    cd PromptScope
@@ -46,10 +46,10 @@ flowchart LR
    python3 -m http.server 8080
    ```
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
-- `Ctrl / Cmd + Enter` — Run Smart Prompt Compressor
-- `Ctrl / Cmd + Shift + C` — Copy compressed prompt to clipboard
+- `Ctrl / Cmd + Enter`: Compress prompt
+- `Ctrl / Cmd + Shift + C`: Copy prompt to clipboard
 
 ## License
 
