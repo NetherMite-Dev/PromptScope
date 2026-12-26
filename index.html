@@ -413,6 +413,7 @@
           <label for="promptInput" class="section-title">Prompt, JSON schema, or SKILL.md</label>
           <div class="btns">
             <button type="button" id="btnCopy">Copy</button>
+            <button type="button" id="btnExport">Export JSON</button>
             <button type="button" id="btnClear">Clear</button>
           </div>
         </div>
@@ -515,13 +516,14 @@
       }
 
       function lintPrompt(text) {
-        const lines = text.split('\n');
+        const norm = text.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
+        const lines = norm.split('\n');
         const checks = [
-          { ok: text.startsWith('---\n') && text.indexOf('\n---', 4) !== -1, pts: 20, label: 'YAML frontmatter (--- ... ---)', tip: 'Add YAML frontmatter with name and description.' },
-          { ok: /^name:\s*[a-z0-9-]+$/m.test(text), pts: 15, label: 'Kebab-case skill name', tip: 'Use lowercase letters, digits, and hyphens.' },
-          { ok: /^description:\s*.{20,}/m.test(text), pts: 20, label: 'Specific trigger description (20+ chars)', tip: 'Describe what the skill does and exact trigger contexts.' },
+          { ok: norm.startsWith('---\n') && norm.indexOf('\n---', 4) !== -1, pts: 20, label: 'YAML frontmatter (--- ... ---)', tip: 'Add YAML frontmatter with name and description.' },
+          { ok: /^name:\s*[a-z0-9-]+$/m.test(norm), pts: 15, label: 'Kebab-case skill name', tip: 'Use lowercase letters, digits, and hyphens.' },
+          { ok: /^description:\s*.{20,}/m.test(norm), pts: 20, label: 'Specific trigger description (20+ chars)', tip: 'Describe what the skill does and exact trigger contexts.' },
           { ok: lines.length <= 500, pts: 15, label: `Compact line budget (${lines.length}/500 lines)`, tip: 'Keep SKILL.md under 500 lines.' },
-          { ok: !/\b(in order to|it is (very )?important to note that|please note that)\b/i.test(text), pts: 10, label: 'No filler phrases', tip: 'Use Compress to strip verbose filler.' },
+          { ok: !/\b(in order to|it is (very )?important to note that|it should be noted that|please note that|due to the fact that|at this point in time|for the purpose of)\b/i.test(norm), pts: 10, label: 'No filler phrases', tip: 'Use Compress to strip verbose filler.' },
           { ok: !/[—–]/.test(text), pts: 10, label: 'Standard punctuation (no em/en dashes)', tip: 'Replace em-dashes with hyphens or periods.' },
           { ok: /^##\s+/m.test(text) || /^\d+\.\s+/m.test(text), pts: 10, label: 'Structured headings or numbered steps', tip: 'Organize instructions into ## sections and numbered steps.' }
         ];
@@ -567,6 +569,9 @@
             if (tk === '\n') { html += '<br/>'; continue; }
             if (/^\s+$/.test(tk)) { html += ' '; continue; }
             html += `<span class="tok t${i % 5}">${esc(tk)}</span>`;
+          }
+          if (nTok > cap) {
+            html += `<div class="sub" style="margin-top:10px">Showing first ${cap.toLocaleString()} of ${nTok.toLocaleString()} tokens. Full count is used for cost estimates.</div>`;
           }
           elHeat.innerHTML = html;
         }
@@ -615,8 +620,10 @@
         } catch (_) {
           out = out
             .replace(/\bIn order to\b/gi, 'To')
-            .replace(/\bit is (very )?important to note that\b/gi, '')
-            .replace(/\bplease note that\b/gi, '')
+            .replace(/\bdue to the fact that\b/gi, 'because')
+            .replace(/\bfor the purpose of\b/gi, 'for')
+            .replace(/\bat this point in time\b/gi, 'now')
+            .replace(/\b(?:it is (?:very )?important to note that|it should be noted that|please note that)\b/gi, '')
             .replace(/[—–]/g, '-')
             .replace(/[ \t]{2,}/g, ' ')
             .replace(/\n{3,}/g, '\n\n')
@@ -640,7 +647,40 @@
         banner.classList.remove('show');
         render();
       });
+      function exportReport() {
+        const text = elIn.value;
+        const toks = tokenize(text);
+        const nTok = toks.length;
+        const calls = Math.max(1, parseInt(elCalls.value || '1000', 10));
+        const outTok = Math.max(0, parseInt(elOut.value || '400', 10));
+        const lint = lintPrompt(text);
+        const report = {
+          generatedAt: new Date().toISOString(),
+          tokens: nTok,
+          characters: text.length,
+          utf8Bytes: new TextEncoder().encode(text).length,
+          skillScore: text.trim() ? lint.score : null,
+          lintChecks: lint.checks,
+          dailyCalls: calls,
+          outputTokensPerCall: outTok,
+          models: MODELS.map(m => {
+            const per1k = ((nTok / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * 1000;
+            return { name: m.name, context: m.ctx, costPer1kRunsUsd: Number(per1k.toFixed(4)), estMonthlyUsd: Number(((per1k / 1000) * calls * 30).toFixed(2)) };
+          })
+        };
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'promptscope-report.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
       btnCopy.addEventListener('click', copyPrompt);
+      document.getElementById('btnExport').addEventListener('click', exportReport);
       document.getElementById('btnClear').addEventListener('click', () => {
         elIn.value = '';
         previousText = null;
