@@ -18,7 +18,7 @@ flowchart LR
     A[Raw Prompt / JSON / SKILL.md] --> B[Client-Side BPE-Style Tokenizer]
     B --> C[Color-Coded Token Heatmap]
     B --> D[Multi-Model Cost & Context Gauge]
-    A --> E[Smart Prompt Compressor]
+    A --> E[Prompt Compressor]
     E --> F[Token Savings & Minified Output]
     A --> G[AI Agent SKILL.md Linter]
     G --> H[0-100 Quality Score & Fix Checklist]
@@ -26,13 +26,15 @@ flowchart LR
 
 ## Features
 
-| Feature | What It Does |
+| Feature | What it does |
 | --- | --- |
 | **Token heatmap** | Color-codes each token with live token, character, and UTF-8 byte counts |
 | **Multi-model cost table** | Compares per-1K-run and 30-day spend across 8 model tiers using configurable daily calls and output tokens |
 | **Context window usage** | Shows exact prompt footprint against 128K, 200K, and 1M-2M token limits |
 | **Prompt compressor** | Minifies valid JSON or removes common filler prose, with one-click undo and `% saved` reporting |
 | **`SKILL.md` linter** | Checks YAML frontmatter (`name`, `description`), line budget, filler phrases, punctuation, and structure out of 100 |
+| **JSON report export** | Downloads `promptscope-report.json` with token counts, `SKILL.md` checks, and model cost estimates |
+| **Standalone `SKILL.md`** | Drop-in agent skill ([`SKILL.md`](SKILL.md)) with the same tokenizer, rubric, and compression rules |
 | **Zero dependencies** | Single-file inline HTML, CSS, and Vanilla JS. No build step or network requests required |
 
 ## Quick start

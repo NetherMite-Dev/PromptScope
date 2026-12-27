@@ -13,6 +13,10 @@
       --border: rgba(226, 232, 240, 0.11);
       --border-strong: rgba(226, 232, 240, 0.2);
       --text: #e6ebf2;
+      --text-strong: #f8fafc;
+      --text-soft: #cbd5e1;
+      --surface-hover: #1f2736;
+      --track: #1e2633;
       --muted: #8b96a8;
       --accent: #10b981;
       --accent-hover: #34d399;
@@ -87,7 +91,7 @@
       font-weight: 700;
       letter-spacing: -0.015em;
       line-height: 1.2;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .sub {
@@ -106,7 +110,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 34px;
+      min-height: 36px;
       padding: 6px 12px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-strong);
@@ -122,7 +126,7 @@
 
     button:hover,
     a.btn:hover {
-      background: #1f2736;
+      background: var(--surface-hover);
       border-color: rgba(226, 232, 240, 0.34);
     }
 
@@ -180,7 +184,7 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       margin-top: 4px;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .accent { color: var(--accent-text); }
@@ -195,7 +199,7 @@
     .section-title {
       font-size: 13.5px;
       font-weight: 600;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     textarea {
@@ -288,7 +292,7 @@
 
     .lint-tip {
       margin-top: 4px;
-      color: #cbd5e1;
+      color: var(--text-soft);
       font-size: 12px;
     }
 
@@ -299,7 +303,7 @@
       flex-wrap: wrap;
       gap: 14px;
       font-size: 12.5px;
-      color: #cbd5e1;
+      color: var(--text-soft);
     }
 
     input[type="number"] {
@@ -308,7 +312,7 @@
       border-radius: var(--radius-sm);
       background: var(--surface-inset);
       border: 1px solid var(--border-strong);
-      color: #f8fafc;
+      color: var(--text-strong);
       font-family: var(--mono);
       font-variant-numeric: tabular-nums;
       margin-left: 6px;
@@ -343,13 +347,13 @@
     .model-name {
       font-family: var(--sans);
       font-weight: 600;
-      color: #f8fafc;
+      color: var(--text-strong);
     }
 
     .bar {
       width: 104px;
       height: 6px;
-      background: #1e2633;
+      background: var(--track);
       border-radius: 99px;
       overflow: hidden;
       display: inline-block;
@@ -430,7 +434,7 @@
             <button type="button" id="tabHeatmap" class="tab-btn" role="tab" aria-selected="true" aria-controls="heatmapBox">Token heatmap</button>
             <button type="button" id="tabLinter" class="tab-btn" role="tab" aria-selected="false" aria-controls="linterBox">SKILL.md linter</button>
           </div>
-          <span id="tokRatio" class="sub">0 chars/tok</span>
+          <span id="tokRatio" class="sub" style="font-variant-numeric:tabular-nums">0 chars/tok</span>
         </div>
         <div id="heatmapBox" class="panel" role="tabpanel" aria-labelledby="tabHeatmap"></div>
         <div id="linterBox" class="panel hidden" role="tabpanel" aria-labelledby="tabLinter"></div>
@@ -493,6 +497,13 @@
       const tabLinter = document.getElementById('tabLinter');
       const banner = document.getElementById('compressBanner');
       const compressMsg = document.getElementById('compressMsg');
+      const kpiTokens = document.getElementById('kpiTokens');
+      const kpiChars = document.getElementById('kpiChars');
+      const kpiBytes = document.getElementById('kpiBytes');
+      const kpiLint = document.getElementById('kpiLint');
+      const kpiSaved = document.getElementById('kpiSaved');
+      const tokRatio = document.getElementById('tokRatio');
+      const textEncoder = new TextEncoder();
 
       let previousText = null;
       let lastSavedPct = 0;
@@ -524,8 +535,8 @@
           { ok: /^description:\s*.{20,}/m.test(norm), pts: 20, label: 'Specific trigger description (20+ chars)', tip: 'Describe what the skill does and exact trigger contexts.' },
           { ok: lines.length <= 500, pts: 15, label: `Compact line budget (${lines.length}/500 lines)`, tip: 'Keep SKILL.md under 500 lines.' },
           { ok: !/\b(in order to|it is (very )?important to note that|it should be noted that|please note that|due to the fact that|at this point in time|for the purpose of)\b/i.test(norm), pts: 10, label: 'No filler phrases', tip: 'Use Compress to strip verbose filler.' },
-          { ok: !/[—–]/.test(text), pts: 10, label: 'Standard punctuation (no em/en dashes)', tip: 'Replace em-dashes with hyphens or periods.' },
-          { ok: /^##\s+/m.test(text) || /^\d+\.\s+/m.test(text), pts: 10, label: 'Structured headings or numbered steps', tip: 'Organize instructions into ## sections and numbered steps.' }
+          { ok: !/[—–]/.test(norm), pts: 10, label: 'Standard punctuation (no em/en dashes)', tip: 'Replace em-dashes with hyphens or periods.' },
+          { ok: /^##\s+/m.test(norm) || /^\d+\.\s+/m.test(norm), pts: 10, label: 'Structured headings or numbered steps', tip: 'Organize instructions into ## sections and numbered steps.' }
         ];
         return { score: checks.reduce((sum, c) => sum + (c.ok ? c.pts : 0), 0), checks };
       }
@@ -539,11 +550,28 @@
       }
 
       function copyPrompt() {
-        if (!navigator.clipboard || !elIn.value) return;
-        navigator.clipboard.writeText(elIn.value).then(() => {
-          btnCopy.textContent = 'Copied';
+        if (!elIn.value) return;
+        const flash = (label) => {
+          btnCopy.textContent = label;
           setTimeout(() => { btnCopy.textContent = 'Copy'; }, 1200);
+        };
+        if (!navigator.clipboard) { flash('No clipboard'); return; }
+        navigator.clipboard.writeText(elIn.value).then(
+          () => flash('Copied'),
+          () => flash('Copy failed')
+        );
+      }
+
+      function getModelMetrics(nTok) {
+        const calls = Math.max(1, parseInt(elCalls.value || '1000', 10));
+        const outTok = Math.max(0, parseInt(elOut.value || '400', 10));
+        const models = MODELS.map(m => {
+          const pct = Math.min(100, (nTok / m.ctx) * 100);
+          const per1k = ((nTok / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * 1000;
+          const monthly = (per1k / 1000) * calls * 30;
+          return { ...m, pct, per1k, monthly };
         });
+        return { calls, outTok, models };
       }
 
       function render() {
@@ -551,13 +579,13 @@
         const toks = tokenize(text);
         const nTok = toks.length;
         const nChars = text.length;
-        const nBytes = new TextEncoder().encode(text).length;
+        const nBytes = textEncoder.encode(text).length;
 
-        document.getElementById('kpiTokens').textContent = nTok.toLocaleString();
-        document.getElementById('kpiChars').textContent = nChars.toLocaleString();
-        document.getElementById('kpiBytes').textContent = nBytes.toLocaleString();
-        document.getElementById('kpiSaved').textContent = `${lastSavedPct}%`;
-        document.getElementById('tokRatio').textContent = nTok ? `~${(nChars / nTok).toFixed(2)} chars/tok` : '0 chars/tok';
+        kpiTokens.textContent = nTok.toLocaleString();
+        kpiChars.textContent = nChars.toLocaleString();
+        kpiBytes.textContent = nBytes.toLocaleString();
+        kpiSaved.textContent = `${lastSavedPct}%`;
+        tokRatio.textContent = nTok ? `~${(nChars / nTok).toFixed(2)} chars/tok` : '0 chars/tok';
 
         if (!nTok) {
           elHeat.innerHTML = '<div class="sub">Paste text on the left to inspect token boundaries.</div>';
@@ -577,7 +605,7 @@
         }
 
         const lint = lintPrompt(text);
-        document.getElementById('kpiLint').textContent = text.trim() ? `${lint.score}/100` : '--';
+        kpiLint.textContent = text.trim() ? `${lint.score}/100` : '--';
         elLint.innerHTML = lint.checks.map(c => `
           <div class="lint-item ${c.ok ? 'lint-ok' : 'lint-warn'}">
             <div class="row">
@@ -588,22 +616,17 @@
           </div>
         `).join('');
 
-        const calls = Math.max(1, parseInt(elCalls.value || '1000', 10));
-        const outTok = Math.max(0, parseInt(elOut.value || '400', 10));
-
-        elCost.innerHTML = MODELS.map(m => {
-          const pct = Math.min(100, (nTok / m.ctx) * 100);
-          const barW = nTok > 0 ? Math.max(1, pct).toFixed(1) : '0';
-          const per1k = ((nTok / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * 1000;
-          const monthly = (per1k / 1000) * calls * 30;
+        const { models } = getModelMetrics(nTok);
+        elCost.innerHTML = models.map(m => {
+          const barW = nTok > 0 ? Math.max(1, m.pct).toFixed(1) : '0';
           return `
             <tr>
               <td class="model-name">${esc(m.name)}</td>
               <td>${(m.ctx / 1000).toLocaleString()}K</td>
-              <td><span class="bar"><i style="width:${barW}%"></i></span><span class="sub">${pct.toFixed(3)}%</span></td>
+              <td><span class="bar"><i style="width:${barW}%"></i></span><span class="sub">${m.pct.toFixed(3)}%</span></td>
               <td>$${m.inRate.toFixed(2)} / $${m.outRate.toFixed(2)}</td>
-              <td class="accent">$${per1k.toFixed(4)}</td>
-              <td class="warn" style="text-align:right;font-weight:700">$${monthly.toFixed(2)}</td>
+              <td class="accent">$${m.per1k.toFixed(4)}</td>
+              <td class="warn" style="text-align:right;font-weight:700">$${m.monthly.toFixed(2)}</td>
             </tr>`;
         }).join('');
       }
@@ -651,22 +674,23 @@
         const text = elIn.value;
         const toks = tokenize(text);
         const nTok = toks.length;
-        const calls = Math.max(1, parseInt(elCalls.value || '1000', 10));
-        const outTok = Math.max(0, parseInt(elOut.value || '400', 10));
+        const { calls, outTok, models } = getModelMetrics(nTok);
         const lint = lintPrompt(text);
         const report = {
           generatedAt: new Date().toISOString(),
           tokens: nTok,
           characters: text.length,
-          utf8Bytes: new TextEncoder().encode(text).length,
+          utf8Bytes: textEncoder.encode(text).length,
           skillScore: text.trim() ? lint.score : null,
           lintChecks: lint.checks,
           dailyCalls: calls,
           outputTokensPerCall: outTok,
-          models: MODELS.map(m => {
-            const per1k = ((nTok / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * 1000;
-            return { name: m.name, context: m.ctx, costPer1kRunsUsd: Number(per1k.toFixed(4)), estMonthlyUsd: Number(((per1k / 1000) * calls * 30).toFixed(2)) };
-          })
+          models: models.map(m => ({
+            name: m.name,
+            context: m.ctx,
+            costPer1kRunsUsd: Number(m.per1k.toFixed(4)),
+            estMonthlyUsd: Number(m.monthly.toFixed(2))
+          }))
         };
         const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -676,7 +700,7 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
       btnCopy.addEventListener('click', copyPrompt);
