@@ -25,6 +25,8 @@
       --warn: #f59e0b;
       --warn-soft: rgba(245, 158, 11, 0.12);
       --warn-text: #fcd34d;
+      --danger: #f43f5e;
+      --danger-text: #fda4af;
       --info: #38bdf8;
       --radius-lg: 12px;
       --radius-md: 8px;
@@ -189,6 +191,7 @@
 
     .accent { color: var(--accent-text); }
     .warn { color: var(--warn-text); }
+    .over-tag { color: var(--danger-text); font-weight: 600; }
 
     .grid2 {
       display: grid;
@@ -215,10 +218,16 @@
       font-size: 13px;
       line-height: 1.55;
       resize: vertical;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
     textarea:focus {
       border-color: var(--accent);
+    }
+
+    textarea.drag-over {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.08);
     }
 
     .panel {
@@ -367,6 +376,10 @@
       background: var(--accent);
     }
 
+    .bar > i.over {
+      background: var(--danger);
+    }
+
     @media (max-width: 960px) {
       .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .grid2 { grid-template-columns: 1fr; }
@@ -416,12 +429,14 @@
         <div class="row">
           <label for="promptInput" class="section-title">Prompt, JSON schema, or SKILL.md</label>
           <div class="btns">
+            <button type="button" id="btnUpload">Open file</button>
+            <input type="file" id="fileInput" class="hidden" accept=".md,.txt,.json,.yaml,.yml,.prompt,text/plain,application/json" />
             <button type="button" id="btnCopy">Copy</button>
             <button type="button" id="btnExport">Export JSON</button>
             <button type="button" id="btnClear">Clear</button>
           </div>
         </div>
-        <textarea id="promptInput" placeholder="Paste any prompt, JSON tool schema, or SKILL.md here..."></textarea>
+        <textarea id="promptInput" placeholder="Paste or drop any prompt, JSON tool schema, or SKILL.md here..."></textarea>
         <div id="compressBanner" class="banner" role="status" aria-live="polite">
           <span id="compressMsg"></span>
           <button type="button" id="btnUndo">Undo</button>
@@ -431,8 +446,8 @@
       <div class="card">
         <div class="row">
           <div class="btns" role="tablist" aria-label="Inspector view">
-            <button type="button" id="tabHeatmap" class="tab-btn" role="tab" aria-selected="true" aria-controls="heatmapBox">Token heatmap</button>
-            <button type="button" id="tabLinter" class="tab-btn" role="tab" aria-selected="false" aria-controls="linterBox">SKILL.md linter</button>
+            <button type="button" id="tabHeatmap" class="tab-btn" role="tab" aria-selected="true" tabindex="0" aria-controls="heatmapBox">Token heatmap</button>
+            <button type="button" id="tabLinter" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="linterBox">SKILL.md linter</button>
           </div>
           <span id="tokRatio" class="sub" style="font-variant-numeric:tabular-nums">0 chars/tok</span>
         </div>
@@ -493,6 +508,8 @@
       const elCalls = document.getElementById('dailyCalls');
       const elOut = document.getElementById('outTokens');
       const btnCopy = document.getElementById('btnCopy');
+      const btnUpload = document.getElementById('btnUpload');
+      const fileInput = document.getElementById('fileInput');
       const tabHeatmap = document.getElementById('tabHeatmap');
       const tabLinter = document.getElementById('tabLinter');
       const banner = document.getElementById('compressBanner');
@@ -509,7 +526,11 @@
       let lastSavedPct = 0;
 
       function esc(s) {
-        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
       function tokenize(text) {
@@ -541,12 +562,15 @@
         return { score: checks.reduce((sum, c) => sum + (c.ok ? c.pts : 0), 0), checks };
       }
 
-      function setTab(which) {
+      function setTab(which, focusTab) {
         const showHeat = which === 'heatmap';
         elHeat.classList.toggle('hidden', !showHeat);
         elLint.classList.toggle('hidden', showHeat);
         tabHeatmap.setAttribute('aria-selected', String(showHeat));
         tabLinter.setAttribute('aria-selected', String(!showHeat));
+        tabHeatmap.tabIndex = showHeat ? 0 : -1;
+        tabLinter.tabIndex = showHeat ? -1 : 0;
+        if (focusTab) (showHeat ? tabHeatmap : tabLinter).focus();
       }
 
       function copyPrompt() {
@@ -563,13 +587,17 @@
       }
 
       function getModelMetrics(nTok) {
-        const calls = Math.max(1, parseInt(elCalls.value || '1000', 10));
-        const outTok = Math.max(0, parseInt(elOut.value || '400', 10));
+        const parsedCalls = parseInt(elCalls.value, 10);
+        const parsedOut = parseInt(elOut.value, 10);
+        const calls = Number.isFinite(parsedCalls) && parsedCalls >= 1 ? parsedCalls : 1000;
+        const outTok = Number.isFinite(parsedOut) && parsedOut >= 0 ? parsedOut : 400;
         const models = MODELS.map(m => {
-          const pct = Math.min(100, (nTok / m.ctx) * 100);
+          const rawPct = (nTok / m.ctx) * 100;
+          const pct = Math.min(100, rawPct);
+          const over = nTok > m.ctx;
           const per1k = ((nTok / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * 1000;
           const monthly = (per1k / 1000) * calls * 30;
-          return { ...m, pct, per1k, monthly };
+          return { ...m, rawPct, pct, over, per1k, monthly };
         });
         return { calls, outTok, models };
       }
@@ -588,14 +616,17 @@
         tokRatio.textContent = nTok ? `~${(nChars / nTok).toFixed(2)} chars/tok` : '0 chars/tok';
 
         if (!nTok) {
-          elHeat.innerHTML = '<div class="sub">Paste text on the left to inspect token boundaries.</div>';
+          elHeat.innerHTML = '<div class="sub">Paste or drop a file on the left to inspect token boundaries.</div>';
         } else {
           const cap = Math.min(nTok, 1600);
           let html = '';
           for (let i = 0; i < cap; i++) {
             const tk = toks[i];
-            if (tk === '\n') { html += '<br/>'; continue; }
-            if (/^\s+$/.test(tk)) { html += ' '; continue; }
+            if (/^\s+$/.test(tk)) {
+              const nlCount = (tk.match(/\n/g) || []).length;
+              html += nlCount > 0 ? '<br/>'.repeat(nlCount) : ' ';
+              continue;
+            }
             html += `<span class="tok t${i % 5}">${esc(tk)}</span>`;
           }
           if (nTok > cap) {
@@ -619,16 +650,28 @@
         const { models } = getModelMetrics(nTok);
         elCost.innerHTML = models.map(m => {
           const barW = nTok > 0 ? Math.max(1, m.pct).toFixed(1) : '0';
+          const usageLabel = m.over
+            ? `<span class="over-tag">${m.rawPct.toFixed(1)}% OVER</span>`
+            : `<span class="sub">${m.rawPct.toFixed(3)}%</span>`;
           return `
             <tr>
               <td class="model-name">${esc(m.name)}</td>
               <td>${(m.ctx / 1000).toLocaleString()}K</td>
-              <td><span class="bar"><i style="width:${barW}%"></i></span><span class="sub">${m.pct.toFixed(3)}%</span></td>
+              <td><span class="bar"><i class="${m.over ? 'over' : ''}" style="width:${barW}%"></i></span>${usageLabel}</td>
               <td>$${m.inRate.toFixed(2)} / $${m.outRate.toFixed(2)}</td>
               <td class="accent">$${m.per1k.toFixed(4)}</td>
               <td class="warn" style="text-align:right;font-weight:700">$${m.monthly.toFixed(2)}</td>
             </tr>`;
         }).join('');
+      }
+
+      function matchCase(replacement) {
+        return (match) => {
+          const first = match.charAt(0);
+          return first === first.toUpperCase() && first !== first.toLowerCase()
+            ? replacement.charAt(0).toUpperCase() + replacement.slice(1)
+            : replacement;
+        };
       }
 
       function compressPrompt() {
@@ -637,18 +680,20 @@
         previousText = orig;
         const beforeTok = tokenize(orig).length;
         let out = orig;
-        // Minify valid JSON directly; otherwise strip common prose filler.
+        // Minify valid JSON directly; otherwise strip common prose filler while preserving case.
         try {
           out = JSON.stringify(JSON.parse(orig));
         } catch (_) {
           out = out
-            .replace(/\bIn order to\b/gi, 'To')
-            .replace(/\bdue to the fact that\b/gi, 'because')
-            .replace(/\bfor the purpose of\b/gi, 'for')
-            .replace(/\bat this point in time\b/gi, 'now')
-            .replace(/\b(?:it is (?:very )?important to note that|it should be noted that|please note that)\b/gi, '')
+            .replace(/\bin order to\b/gi, matchCase('to'))
+            .replace(/\bdue to the fact that\b/gi, matchCase('because'))
+            .replace(/\bfor the purpose of\b/gi, matchCase('for'))
+            .replace(/\bat this point in time\b/gi, matchCase('now'))
+            .replace(/(^|[.!?]\s+|\n)\s*(?:it is (?:very )?important to note that|it should be noted that|please note that)\s+([a-z])/gi, (_, lead, ch) => lead + ch.toUpperCase())
+            .replace(/\b(?:it is (?:very )?important to note that|it should be noted that|please note that)\s*/gi, '')
             .replace(/[—–]/g, '-')
             .replace(/[ \t]{2,}/g, ' ')
+            .replace(/ +([,.;:!?])/g, '$1')
             .replace(/\n{3,}/g, '\n\n')
             .trim();
         }
@@ -661,15 +706,19 @@
         render();
       }
 
-      document.getElementById('btnCompress').addEventListener('click', compressPrompt);
-      document.getElementById('btnUndo').addEventListener('click', () => {
-        if (previousText === null) return;
-        elIn.value = previousText;
-        previousText = null;
-        lastSavedPct = 0;
-        banner.classList.remove('show');
-        render();
-      });
+      function loadFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          elIn.value = String(reader.result || '');
+          previousText = null;
+          lastSavedPct = 0;
+          banner.classList.remove('show');
+          render();
+        };
+        reader.readAsText(file);
+      }
+
       function exportReport() {
         const text = elIn.value;
         const toks = tokenize(text);
@@ -688,6 +737,8 @@
           models: models.map(m => ({
             name: m.name,
             context: m.ctx,
+            contextUsagePct: Number(m.rawPct.toFixed(3)),
+            exceedsContext: m.over,
             costPer1kRunsUsd: Number(m.per1k.toFixed(4)),
             estMonthlyUsd: Number(m.monthly.toFixed(2))
           }))
@@ -702,6 +753,32 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
+
+      document.getElementById('btnCompress').addEventListener('click', compressPrompt);
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (previousText === null) return;
+        elIn.value = previousText;
+        previousText = null;
+        lastSavedPct = 0;
+        banner.classList.remove('show');
+        render();
+      });
+      btnUpload.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        loadFile(e.target.files && e.target.files[0]);
+        fileInput.value = '';
+      });
+      elIn.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        elIn.classList.add('drag-over');
+      });
+      elIn.addEventListener('dragleave', () => elIn.classList.remove('drag-over'));
+      elIn.addEventListener('drop', (e) => {
+        e.preventDefault();
+        elIn.classList.remove('drag-over');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadFile(file);
+      });
 
       btnCopy.addEventListener('click', copyPrompt);
       document.getElementById('btnExport').addEventListener('click', exportReport);
@@ -724,8 +801,18 @@
         banner.classList.remove('show');
         render();
       });
+
       tabHeatmap.addEventListener('click', () => setTab('heatmap'));
       tabLinter.addEventListener('click', () => setTab('linter'));
+      [tabHeatmap, tabLinter].forEach((tab) => {
+        tab.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            setTab(tab === tabHeatmap ? 'linter' : 'heatmap', true);
+          }
+        });
+      });
+
       elIn.addEventListener('input', render);
       elCalls.addEventListener('input', render);
       elOut.addEventListener('input', render);

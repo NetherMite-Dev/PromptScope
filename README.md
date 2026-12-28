@@ -28,12 +28,13 @@ flowchart LR
 
 | Feature | What it does |
 | --- | --- |
-| **Token heatmap** | Color-codes each token with live token, character, and UTF-8 byte counts |
+| **Token heatmap** | Color-codes each token with preserved line breaks and live token, character, and UTF-8 byte counts |
 | **Multi-model cost table** | Compares per-1K-run and 30-day spend across 8 model tiers using configurable daily calls and output tokens |
-| **Context window usage** | Shows exact prompt footprint against 128K, 200K, and 1M-2M token limits |
-| **Prompt compressor** | Minifies valid JSON or removes common filler prose, with one-click undo and `% saved` reporting |
+| **Context window usage** | Shows exact prompt footprint against 128K, 200K, and 1M-2M token limits with explicit `OVER` warnings |
+| **Prompt compressor** | Minifies valid JSON or removes common filler prose with case preservation, one-click undo, and `% saved` reporting |
+| **Local file import** | Open or drag-and-drop `.md`, `.txt`, `.json`, or `.yaml` files directly into the editor offline |
 | **`SKILL.md` linter** | Checks YAML frontmatter (`name`, `description`), line budget, filler phrases, punctuation, and structure out of 100 |
-| **JSON report export** | Downloads `promptscope-report.json` with token counts, `SKILL.md` checks, and model cost estimates |
+| **JSON report export** | Downloads `promptscope-report.json` with token counts, `SKILL.md` checks, context overflow flags, and model cost estimates |
 | **Standalone `SKILL.md`** | Drop-in agent skill ([`SKILL.md`](SKILL.md)) with the same tokenizer, rubric, and compression rules |
 | **Zero dependencies** | Single-file inline HTML, CSS, and Vanilla JS. No build step or network requests required |
 
@@ -52,6 +53,7 @@ flowchart LR
 
 - `Ctrl / Cmd + Enter`: Compress prompt
 - `Ctrl / Cmd + Shift + C`: Copy prompt to clipboard
+- `ArrowLeft / ArrowRight`: Switch between Token heatmap and SKILL.md linter tabs
 
 ## License
 
