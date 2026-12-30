@@ -20,6 +20,7 @@
       --muted: #8b96a8;
       --accent: #10b981;
       --accent-hover: #34d399;
+      --accent-ink: #062118;
       --accent-soft: rgba(16, 185, 129, 0.14);
       --accent-text: #6ee7b7;
       --warn: #f59e0b;
@@ -27,7 +28,11 @@
       --warn-text: #fcd34d;
       --danger: #f43f5e;
       --danger-text: #fda4af;
-      --info: #38bdf8;
+      --tok-0: #bae6fd;
+      --tok-1: #a7f3d0;
+      --tok-2: #e2e8f0;
+      --tok-3: #fde68a;
+      --tok-4: #fecdd3;
       --radius-lg: 12px;
       --radius-md: 8px;
       --radius-sm: 6px;
@@ -142,7 +147,7 @@
 
     button.primary {
       background: var(--accent);
-      color: #062118;
+      color: var(--accent-ink);
       border-color: var(--accent);
       font-weight: 600;
     }
@@ -251,11 +256,11 @@
       border: 1px solid transparent;
     }
 
-    .t0 { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: rgba(56, 189, 248, 0.28); }
-    .t1 { background: rgba(16, 185, 129, 0.16); color: #a7f3d0; border-color: rgba(16, 185, 129, 0.28); }
-    .t2 { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.28); }
-    .t3 { background: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: rgba(245, 158, 11, 0.28); }
-    .t4 { background: rgba(244, 63, 94, 0.16); color: #fecdd3; border-color: rgba(244, 63, 94, 0.28); }
+    .t0 { background: rgba(56, 189, 248, 0.16); color: var(--tok-0); border-color: rgba(56, 189, 248, 0.28); }
+    .t1 { background: rgba(16, 185, 129, 0.16); color: var(--tok-1); border-color: rgba(16, 185, 129, 0.28); }
+    .t2 { background: rgba(148, 163, 184, 0.18); color: var(--tok-2); border-color: rgba(148, 163, 184, 0.28); }
+    .t3 { background: rgba(245, 158, 11, 0.16); color: var(--tok-3); border-color: rgba(245, 158, 11, 0.28); }
+    .t4 { background: rgba(244, 63, 94, 0.16); color: var(--tok-4); border-color: rgba(244, 63, 94, 0.28); }
 
     .banner {
       display: none;
@@ -317,6 +322,7 @@
 
     input[type="number"] {
       width: 96px;
+      min-height: 36px;
       padding: 5px 8px;
       border-radius: var(--radius-sm);
       background: var(--surface-inset);
@@ -391,8 +397,17 @@
       .kpi-val { font-size: 20px; }
     }
 
+    .tok-ratio { font-variant-numeric: tabular-nums; }
+    .heat-note { margin-top: 10px; }
+    .num-right { text-align: right; }
+    .monthly-val { text-align: right; font-weight: 700; }
+
     @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
@@ -449,7 +464,7 @@
             <button type="button" id="tabHeatmap" class="tab-btn" role="tab" aria-selected="true" tabindex="0" aria-controls="heatmapBox">Token heatmap</button>
             <button type="button" id="tabLinter" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="linterBox">SKILL.md linter</button>
           </div>
-          <span id="tokRatio" class="sub" style="font-variant-numeric:tabular-nums">0 chars/tok</span>
+          <span id="tokRatio" class="sub tok-ratio">0 chars/tok</span>
         </div>
         <div id="heatmapBox" class="panel" role="tabpanel" aria-labelledby="tabHeatmap"></div>
         <div id="linterBox" class="panel hidden" role="tabpanel" aria-labelledby="tabLinter"></div>
@@ -476,7 +491,7 @@
               <th>Window usage</th>
               <th>In / Out ($/1M)</th>
               <th>Cost / 1K runs</th>
-              <th style="text-align:right">Est. monthly (30d)</th>
+              <th class="num-right">Est. monthly (30d)</th>
             </tr>
           </thead>
           <tbody id="costTable"></tbody>
@@ -630,7 +645,7 @@
             html += `<span class="tok t${i % 5}">${esc(tk)}</span>`;
           }
           if (nTok > cap) {
-            html += `<div class="sub" style="margin-top:10px">Showing first ${cap.toLocaleString()} of ${nTok.toLocaleString()} tokens. Full count is used for cost estimates.</div>`;
+            html += `<div class="sub heat-note">Showing first ${cap.toLocaleString()} of ${nTok.toLocaleString()} tokens. Full count is used for cost estimates.</div>`;
           }
           elHeat.innerHTML = html;
         }
@@ -660,7 +675,7 @@
               <td><span class="bar"><i class="${m.over ? 'over' : ''}" style="width:${barW}%"></i></span>${usageLabel}</td>
               <td>$${m.inRate.toFixed(2)} / $${m.outRate.toFixed(2)}</td>
               <td class="accent">$${m.per1k.toFixed(4)}</td>
-              <td class="warn" style="text-align:right;font-weight:700">$${m.monthly.toFixed(2)}</td>
+              <td class="warn monthly-val">$${m.monthly.toFixed(2)}</td>
             </tr>`;
         }).join('');
       }
@@ -706,16 +721,18 @@
         render();
       }
 
+      function resetEditor(nextValue) {
+        elIn.value = nextValue;
+        previousText = null;
+        lastSavedPct = 0;
+        banner.classList.remove('show');
+        render();
+      }
+
       function loadFile(file) {
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
-          elIn.value = String(reader.result || '');
-          previousText = null;
-          lastSavedPct = 0;
-          banner.classList.remove('show');
-          render();
-        };
+        reader.onload = () => resetEditor(String(reader.result || ''));
         reader.readAsText(file);
       }
 
@@ -757,11 +774,7 @@
       document.getElementById('btnCompress').addEventListener('click', compressPrompt);
       document.getElementById('btnUndo').addEventListener('click', () => {
         if (previousText === null) return;
-        elIn.value = previousText;
-        previousText = null;
-        lastSavedPct = 0;
-        banner.classList.remove('show');
-        render();
+        resetEditor(previousText);
       });
       btnUpload.addEventListener('click', () => fileInput.click());
       fileInput.addEventListener('change', (e) => {
@@ -782,25 +795,9 @@
 
       btnCopy.addEventListener('click', copyPrompt);
       document.getElementById('btnExport').addEventListener('click', exportReport);
-      document.getElementById('btnClear').addEventListener('click', () => {
-        elIn.value = '';
-        previousText = null;
-        lastSavedPct = 0;
-        banner.classList.remove('show');
-        render();
-      });
-      document.getElementById('btnSampleAgent').addEventListener('click', () => {
-        elIn.value = SAMPLE_SKILL;
-        lastSavedPct = 0;
-        banner.classList.remove('show');
-        render();
-      });
-      document.getElementById('btnSampleJson').addEventListener('click', () => {
-        elIn.value = SAMPLE_JSON;
-        lastSavedPct = 0;
-        banner.classList.remove('show');
-        render();
-      });
+      document.getElementById('btnClear').addEventListener('click', () => resetEditor(''));
+      document.getElementById('btnSampleAgent').addEventListener('click', () => resetEditor(SAMPLE_SKILL));
+      document.getElementById('btnSampleJson').addEventListener('click', () => resetEditor(SAMPLE_JSON));
 
       tabHeatmap.addEventListener('click', () => setTab('heatmap'));
       tabLinter.addEventListener('click', () => setTab('linter'));

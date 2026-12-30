@@ -3,7 +3,7 @@
 [![GitHub Stars](https://img.shields.io/github/stars/NetherMite-Dev/PromptScope?style=for-the-badge&color=f59e0b)](https://github.com/NetherMite-Dev/PromptScope/stargazers)
 [![Live App](https://img.shields.io/badge/Live_Demo-GitHub_Pages-10b981?style=for-the-badge&logo=githubpages)](https://nethermite-dev.github.io/PromptScope/)
 [![Zero Backend](https://img.shields.io/badge/Zero_Backend-100%25_Client--Side-38bdf8?style=for-the-badge)](https://github.com/NetherMite-Dev/PromptScope)
-[![License: MIT](https://img.shields.io/badge/License-MIT-a855f7?style=for-the-badge)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge)](LICENSE)
 
 > Offline prompt token heatmap, multi-model cost estimator, prompt compressor, and `SKILL.md` linter in one self-contained HTML file.
 
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Quick start
 
-1. **Live:** Open **[https://nethermite-dev.github.io/PromptScope/](https://nethermite-dev.github.io/PromptScope/)** *(enable GitHub Pages on `main` / root)*.
+1. **Live:** Open **[https://nethermite-dev.github.io/PromptScope/](https://nethermite-dev.github.io/PromptScope/)**.
 2. **Local:**
    ```bash
    git clone https://github.com/NetherMite-Dev/PromptScope.git
