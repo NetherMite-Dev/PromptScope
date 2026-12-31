@@ -1,0 +1,28 @@
+{
+  "name": "promptscope",
+  "version": "1.2.0",
+  "description": "Offline prompt token heatmap, multi-model cost estimator, prompt compressor, and SKILL.md linter — browser app + zero-dependency Node.js CLI.",
+  "type": "module",
+  "bin": {
+    "promptscope": "./cli/promptscope.mjs"
+  },
+  "scripts": {
+    "check": "node --check cli/promptscope.mjs && node --check tests/promptscope.test.mjs",
+    "test": "node --test tests/promptscope.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "keywords": [
+    "prompt-engineering",
+    "tokenizer",
+    "llm-cost",
+    "skill-md",
+    "linter",
+    "offline",
+    "cli",
+    "zero-dependency"
+  ],
+  "author": "NetherMite-Dev",
+  "license": "MIT"
+}

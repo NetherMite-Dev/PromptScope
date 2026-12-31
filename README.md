@@ -2,16 +2,16 @@
 
 [![GitHub Stars](https://img.shields.io/github/stars/NetherMite-Dev/PromptScope?style=for-the-badge&color=f59e0b)](https://github.com/NetherMite-Dev/PromptScope/stargazers)
 [![Live App](https://img.shields.io/badge/Live_Demo-GitHub_Pages-10b981?style=for-the-badge&logo=githubpages)](https://nethermite-dev.github.io/PromptScope/)
-[![Zero Backend](https://img.shields.io/badge/Zero_Backend-100%25_Client--Side-38bdf8?style=for-the-badge)](https://github.com/NetherMite-Dev/PromptScope)
+[![Zero Dependencies](https://img.shields.io/badge/Zero_Dependencies-Offline_HTML_%2B_Node_CLI-38bdf8?style=for-the-badge)](https://github.com/NetherMite-Dev/PromptScope)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge)](LICENSE)
 
-> Offline prompt token heatmap, multi-model cost estimator, prompt compressor, and `SKILL.md` linter in one self-contained HTML file.
+> Offline prompt token heatmap, multi-model cost estimator, prompt compressor, and `SKILL.md` linter — self-contained browser app plus zero-dependency Node.js CLI.
 
 ![PromptScope Hero Preview](screenshots/promptscope-hero.png)
 
 ## Why it exists
 
-System prompts, tool schemas, and agent skills pick up extra tokens quickly. **PromptScope** runs locally in the browser with no backend, API keys, or external CDN calls, so you can inspect token boundaries, estimate model spend, strip filler, and check `SKILL.md` formatting before shipping.
+System prompts, tool schemas, and agent skills pick up extra tokens quickly. **PromptScope** runs locally in your browser or terminal with no backend, API keys, or external CDN calls, so you can inspect token boundaries, estimate model spend, strip filler, and gate `SKILL.md` quality in CI before shipping.
 
 ```mermaid
 flowchart LR
@@ -34,20 +34,42 @@ flowchart LR
 | **Prompt compressor** | Minifies valid JSON or removes common filler prose with case preservation, one-click undo, and `% saved` reporting |
 | **Local file import** | Open or drag-and-drop `.md`, `.txt`, `.json`, or `.yaml` files directly into the editor offline |
 | **`SKILL.md` linter** | Checks YAML frontmatter (`name`, `description`), line budget, filler phrases, punctuation, and structure out of 100 |
+| **Zero-dependency Node CLI** | Run token budgets (`--max-tokens`), `SKILL.md` score gates (`--min-score`), compression (`--compress`), and JSON audits (`--json`) in CI |
 | **JSON report export** | Downloads `promptscope-report.json` with token counts, `SKILL.md` checks, context overflow flags, and model cost estimates |
 | **Standalone `SKILL.md`** | Drop-in agent skill ([`SKILL.md`](SKILL.md)) with the same tokenizer, rubric, and compression rules |
-| **Zero dependencies** | Single-file inline HTML, CSS, and Vanilla JS. No build step or network requests required |
 
 ## Quick start
 
-1. **Live:** Open **[https://nethermite-dev.github.io/PromptScope/](https://nethermite-dev.github.io/PromptScope/)**.
-2. **Local:**
-   ```bash
-   git clone https://github.com/NetherMite-Dev/PromptScope.git
-   cd PromptScope
-   # Open index.html directly in any browser, or:
-   python3 -m http.server 8080
-   ```
+### 1. Browser app (zero build, zero CDN)
+
+Open **[https://nethermite-dev.github.io/PromptScope/](https://nethermite-dev.github.io/PromptScope/)** or run locally:
+
+```bash
+git clone https://github.com/NetherMite-Dev/PromptScope.git
+cd PromptScope
+# Open index.html directly in any browser, or:
+python3 -m http.server 8080
+```
+
+### 2. Zero-dependency Node.js CLI (CI / pre-commit)
+
+```bash
+# Audit a SKILL.md file and fail CI if score < 85 or tokens > 4000
+node cli/promptscope.mjs SKILL.md --min-score 85 --max-tokens 4000
+
+# Compress filler prose or minify JSON from stdin
+cat system-prompt.txt | node cli/promptscope.mjs --compress --stats > system-prompt.slim.txt
+
+# Export machine-readable JSON cost and lint report
+node cli/promptscope.mjs SKILL.md --json
+```
+
+## Tests
+
+```bash
+npm run check
+npm test
+```
 
 ## Keyboard shortcuts
 
